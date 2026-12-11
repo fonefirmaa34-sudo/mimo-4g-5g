@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIMO no 4G e 5G (Nokia)</title>
+<meta name="claude:search" content="Explicador interativo em português sobre MIMO em LTE (4G) e NR (5G), com definições de Downlink MIMO e Uplink MIMO vistas pelo UE e pelo rádio Nokia AirScale (RRH e Massive MIMO). Um simulador deixa escolher a configuração do site (2T2R a 64T64R), a do UE (1T2R a 2T4R), SU ou MU-MIMO, e mostra camadas, rank e pico estimado. Inclui notação xTyR, modos de transmissão LTE vs NR, CSI-RS, SRS, RI/PMI/CQI capacidades do UE e os parâmetros MIMO da Nokia nos MOs LNCEL e NRCELL, em estilo de prancha técnica.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: technical explainer for a RAN engineer, precise and calm
+   IDEA a scientific plate: the radio link drawn large, carmine for downlink, prussian for uplink
+   PICTURE live link diagram: antenna panel (xTyR) to UE(s), one stream per MIMO layer, direction animated
+   COLOUR white / night ink; carmine = DL, prussian = UL, grey rules
+   TYPE Literata display + Literata text
+   LAYOUT title across the top; simulator below with controls left, figure and readout right; phone: title, figure, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mut:light-dark(#596070,#9aa3b2);--line:light-dark(#d9dce2,#2b313c);--pan:light-dark(#f4f5f7,#171b22);--dl:light-dark(#c1121f,#ff6b72);--ul:light-dark(#0b4f8a,#6fb3ff);--dlt:light-dark(#fbe9ea,#3a1a1d);--ult:light-dark(#e6eff8,#14263a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;font-weight:700}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 14px;text-wrap:balance;font-weight:700}
+h3{font-size:18px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:18px;color:var(--mut);max-width:72ch}
+.dl{color:var(--dl)}.ul{color:var(--ul)}
+nav.scroll{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:14px;font-size:15px}
+nav a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:2px}
+nav a:hover{border-color:var(--ink)}
+.sim{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;margin-top:22px}
+.ctl{display:flex;flex-direction:column;gap:14px}
+.grp>b{display:block;font-size:14px;color:var(--mut);font-weight:600;margin-bottom:5px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:15px;white-space:nowrap;display:flex;align-items:center;background:var(--bg)}
+.seg label:hover{border-color:var(--mut)}
+.seg input:checked+label{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input:focus-visible+label,select:focus-visible{outline:2px solid var(--dl);outline-offset:2px}
+.seg.dir input#d-dl:checked+label{background:var(--dl);border-color:var(--dl);color:#fff}
+.seg.dir input#d-ul:checked+label{background:var(--ul);border-color:var(--ul);color:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.out{display:flex;flex-direction:column;gap:12px}
+.read{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:10px 22px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:12px}
+.big{font-size:clamp(34px,4.5vw,52px);line-height:1;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.big small{font-size:18px;font-weight:600;margin-left:4px}
+.kv span{display:block;font-size:13.5px;color:var(--mut)}
+.kv strong{font-size:20px;white-space:nowrap}
+.fig{position:relative;min-height:360px;background:var(--pan);border-radius:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Literata,Georgia,serif;paint-order:stroke;stroke:var(--pan);stroke-width:4px}
+.flow{stroke-dasharray:7 7;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-14}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+.why{font-size:16px;margin:0;max-width:none}
+.note{font-size:14px;color:var(--mut);margin:0}
+.alt{background:var(--pan)}
+.quad{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:0;border-top:2px solid var(--ink)}
+.quad>div{padding:14px 16px;border-bottom:1px solid var(--line)}
+.quad .hd{font-weight:700;font-size:15px;color:var(--mut)}
+.quad .rh{font-weight:700;font-size:18px;padding-left:0}
+.quad .c-dl{background:var(--dlt)}.quad .c-ul{background:var(--ult)}
+.quad ul{margin:6px 0 0;padding-left:18px}.quad li{margin:3px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:start}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{border-bottom:2px solid var(--ink);font-size:14px}
+td.n{white-space:nowrap;font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+figure{margin:0}figcaption{font-size:14px;color:var(--mut);margin-top:8px}
+.seq svg{width:100%;height:auto;display:block;color:var(--ink)}
+.seq text{stroke:none;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.cards>div{border-top:2px solid var(--ink);padding-top:10px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
+footer{font-size:14px;color:var(--mut)}
+@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}.ctl{order:2}.out{order:1}.ctl{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}.read{grid-template-columns:repeat(3,minmax(0,1fr))}.read .big{grid-column:1/-1}}
+@media(max-width:600px){.ctl{grid-template-columns:minmax(0,1fr)}.fig{min-height:300px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:600}.quad{grid-template-columns:minmax(0,1fr)}.quad .hd{display:none}.quad .c-dl::before{content:"Downlink";display:block;font-weight:700;color:var(--dl)}.quad .c-ul::before{content:"Uplink";display:block;font-weight:700;color:var(--ul)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+<h1>MIMO no 4G e no 5G: quem transmite, quem recebe, quantas camadas</h1>
+<p class="lede">No <b class="dl">downlink</b> o rádio (eNodeB/gNodeB, AirScale RRH ou Massive MIMO) transmite e o UE recebe. No <b class="ul">uplink</b> os papéis se invertem. O número de camadas de um UE nunca passa do menor lado do enlace: cadeias TX de quem transmite ou RX de quem recebe.</p>
+<nav class="scroll"><a href="#sim">Simulador</a><a href="#def">Definições DL × UL</a><a href="#nota">Notação xTyR</a><a href="#csi">CSI-RS, SRS e feedback</a><a href="#tm">LTE TM × NR</a><a href="#mu">SU, MU e Massive MIMO</a><a href="#ue">Capacidade do UE</a><a href="#par">Parâmetros Nokia</a></nav>
+
+<div class="sim" id="sim">
+<div class="ctl">
+ <div class="grp"><b>Tecnologia</b><div class="seg" id="g-rat"></div></div>
+ <div class="grp"><b>Sentido</b><div class="seg dir" id="g-dir"></div></div>
+ <div class="grp"><b>Rádio do site (AirScale RRH / mMIMO)</b><div class="seg" id="g-site"></div></div>
+ <div class="grp"><b>UE</b><div class="seg" id="g-ue"></div></div>
+ <div class="grp"><b>Modo</b><div class="seg" id="g-mode"></div></div>
+ <div class="row2">
+  <div class="grp"><b><label for="bw">Banda</label></b><select id="bw"></select></div>
+  <div class="grp"><b><label for="mod">Modulação</label></b><select id="mod"><option value="2">QPSK</option><option value="4">16QAM</option><option value="6">64QAM</option><option value="8">256QAM</option></select></div>
+ </div>
+</div>
+<div class="out">
+ <div class="read">
+  <div><div class="big" id="r-tp">–</div><div class="kv"><span id="r-tpl">pico estimado por UE</span></div></div>
+  <div class="kv"><span>Camadas (rank máx.)</span><strong id="r-l">–</strong></div>
+  <div class="kv"><span>Limitado por</span><strong id="r-lim">–</strong></div>
+  <div class="kv"><span id="r-gl">Ganho de arranjo</span><strong id="r-g">–</strong></div>
+ </div>
+ <div class="fig" id="fig"><svg id="s" role="img" aria-label="Enlace MIMO entre o rádio do site e o UE, uma linha por camada"></svg></div>
+ <p class="why" id="why"></p>
+ <p class="note">Estimativa de pico pela fórmula da 3GPP TS 38.306 (taxa de código 948/1024, overhead típico). TDD assumido para 8T8R ou mais (quadro DDDSU no NR, SA2 no LTE), FDD abaixo disso. Limites de camadas e de MU-MIMO são valores típicos de mercado; o real depende da versão, licença e feature habilitada.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="def"><div class="wrap">
+<h2>Definições: o mesmo enlace visto dos dois lados</h2>
+<p>Cada sentido tem um transmissor e um receptor. O que conta para as camadas é quantas cadeias de transmissão (T) tem quem envia e quantas de recepção (R) tem quem recebe.</p>
+<div class="quad">
+ <div class="hd"></div><div class="hd dl">Downlink MIMO (site → UE)</div><div class="hd ul">Uplink MIMO (UE → site)</div>
+ <div class="rh">Visão do rádio<br><span class="note">eNodeB / gNodeB, AirScale RRH, mMIMO</span></div>
+ <div class="c-dl">É o <b>transmissor</b>. Usa suas cadeias <b>TX</b> (o “T” de 4T4R, 64T64R) para enviar várias camadas com pré-codificação ou beamforming.<ul><li>Escolhe rank, PMI/precoder e MCS a partir do CSI do UE (ou do SRS no TDD).</li><li>TX sobrando além do nº de camadas vira ganho de feixe e permite MU-MIMO.</li></ul></div>
+ <div class="c-ul">É o <b>receptor</b>. Usa suas cadeias <b>RX</b> (o “R”) para combinar o sinal (MRC/IRC) e separar camadas e usuários.<ul><li>Mais RX = mais ganho de combinação e rejeição de interferência, mesmo com 1 camada.</li><li>Mede o SRS e manda ao UE o precoder (TPMI) e o rank (TRI) no grant.</li></ul></div>
+ <div class="rh">Visão do UE<br><span class="note">smartphone, CPE, módulo</span></div>
+ <div class="c-dl">É o <b>receptor</b>. Suas antenas <b>RX</b> limitam as camadas: 2R recebe até 2, 4R até 4.<ul><li>Mede CSI-RS (ou CRS no LTE) e reporta RI, PMI e CQI.</li><li>Rank = quantas camadas o canal suporta naquele instante.</li></ul></div>
+ <div class="c-ul">É o <b>transmissor</b>. Suas cadeias <b>TX</b> limitam as camadas: quase todo celular é 1T (1 camada); UEs NR 2T chegam a 2.<ul><li>Envia SRS para o site medir o canal.</li><li>Antena RX extra não aumenta camadas de UL.</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="nota"><div class="wrap two">
+<div>
+<h2>Notação xTyR: cadeias, não elementos</h2>
+<p><b>xTyR</b> conta cadeias de rádio independentes: x transmissores e y receptores, cada um com seu conversor e amplificador. Não é o número de elementos irradiantes: um rádio Massive MIMO 64T64R (a Nokia escreve 64TRX) tem 192 elementos (polarização cruzada), agrupados em 64 cadeias.</p>
+<p>No site, <b class="dl">T limita o downlink</b> e <b class="ul">R ajuda o uplink</b>. Por isso existe 2T4R no site: mesmo DL de um 2T2R, mas uplink com 4 vias de recepção.</p>
+<p>No UE, a leitura é a mesma: <b>1T4R</b> recebe 4 camadas no DL e transmite 1 no UL.</p>
+</div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Config. do site</th><th>Equipamento típico Nokia</th><th>Camadas DL por UE</th><th>Uso</th></tr></thead>
+<tbody id="t-cfg"></tbody></table></div>
+</div></section>
+
+<section class="band alt" id="csi"><div class="wrap two">
+<div>
+<h2>Como o rádio descobre o canal</h2>
+<p>MIMO só funciona se o transmissor souber como pré-codificar. Há dois caminhos: o UE mede e reporta (feedback), ou o site mede o SRS e usa reciprocidade (só no TDD, mesmo canal nos dois sentidos).</p>
+<table><tbody>
+<tr><td class="n">CSI-RS</td><td>Sinal de referência DL para o UE medir o canal. No LTE existe a partir do TM9; antes usava-se CRS.</td></tr>
+<tr><td class="n">RI</td><td>Rank Indicator: quantas camadas o UE acha que o canal aguenta.</td></tr>
+<tr><td class="n">PMI</td><td>Precoding Matrix Indicator: qual matriz do codebook usar. NR tem Type I (simples) e Type II (alta resolução, melhor para MU).</td></tr>
+<tr><td class="n">CQI</td><td>Qualidade esperada, vira MCS.</td></tr>
+<tr><td class="n">SRS</td><td>Sinal de referência UL. Serve para o UL e, no TDD, para o beamforming DL por reciprocidade.</td></tr>
+<tr><td class="n">DMRS</td><td>Referência de demodulação, uma porta por camada, pré-codificada junto com os dados.</td></tr>
+</tbody></table>
+</div>
+<figure class="seq">
+<div class="tabs" id="seqtabs" role="group" aria-label="Escolha o fluxo"></div>
+<svg id="seq" viewBox="0 0 520 330" role="img" aria-label="Diagrama de sequência entre site e UE"></svg>
+<figcaption id="seqcap"></figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="tm"><div class="wrap">
+<h2>LTE separa MIMO em modos de transmissão; o NR não</h2>
+<p>No LTE o modo (TM) é configurado por UE via RRC e define portas, tipo de referência e feedback. No NR existe um só arcabouço: o PDSCH usa portas DMRS (1 a 8 camadas), o CSI é configurado por relatórios e o PUSCH escolhe entre codebook e non-codebook.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Modo</th><th>Sentido</th><th>O que faz</th><th>Camadas</th><th>Feedback / referência</th><th>Na Nokia</th></tr></thead>
+<tbody id="t-tm"></tbody></table></div>
+</div></section>
+
+<section class="band alt" id="mu"><div class="wrap">
+<h2>SU-MIMO multiplica a taxa do usuário; MU-MIMO multiplica a da célula</h2>
+<div class="cards">
+<div><h3>SU-MIMO</h3><p>Várias camadas para um só UE no mesmo recurso tempo-frequência. Limitado pelo UE (RX no DL, TX no UL), na prática 2 a 4 camadas DL e 1 a 2 UL.</p></div>
+<div><h3>MU-MIMO</h3><p>Camadas de UEs diferentes no mesmo PRB, separadas por feixe. Exige UEs com canais pouco correlacionados (direções diferentes) e CSI preciso. O pico por UE não sobe; a capacidade da célula sobe.</p></div>
+<div><h3>Massive MIMO e beamforming</h3><p>32TRX ou 64TRX (AirScale Massive MIMO, como a linha Habrok) formam feixes estreitos em azimute e elevação. Cada camada usa muitas antenas: o excedente vira ganho de feixe (cobertura) e espaço para parear 16 a 24 camadas DL e cerca de 8 UL na célula.</p></div>
+</div>
+<p class="note" style="margin-top:14px">Teste no simulador: 64T64R, NR, Downlink, MU-MIMO. O pico por UE fica igual ao do SU; o que cresce é a vazão da célula.</p>
+</div></section>
+
+<section class="band" id="ue"><div class="wrap two">
+<div>
+<h2>Capacidade do UE define o teto</h2>
+<p>O UE anuncia o que suporta na UE Capability. Em LTE, a categoria e os campos de MIMO por banda; em NR, por feature set e por banda.</p>
+<p><code>maxNumberMIMO-LayersPDSCH</code> limita as camadas DL. <code>maxNumberMIMO-LayersCB-PUSCH</code> e <code>maxNumberMIMO-LayersNonCB-PUSCH</code> limitam o UL. <code>supportedSRS-TxPortSwitch</code> (t1r2, t1r4, t2r4…) diz como o UE alterna o SRS entre antenas: um UE 1T4R precisa revezar o SRS pelas 4 antenas para o site aprender o canal DL completo no TDD.</p>
+<p class="note">Em NSA (EN-DC), um UE 2T pode ter 1 TX no LTE e 1 TX no NR ao mesmo tempo, então o UL NR fica com 1 camada mesmo sendo 2T4R.</p>
+</div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>UE</th><th>DL (camadas)</th><th>UL (camadas)</th><th>Onde aparece</th></tr></thead>
+<tbody id="t-ue"></tbody></table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+<h2 id="par">Parâmetros MIMO da Nokia por MO</h2>
+<p>Na Nokia (SRAN / AirScale, gerência NetAct), o modo MIMO é escolhido por célula. No LTE fica em <code>LNCEL_FDD</code> ou <code>LNCEL_TDD</code>, conforme o duplex; em releases antigos ficava no próprio <code>LNCEL</code>. No NR fica em <code>NRCELL</code>, com feixes SSB e CSI em <code>NRCELLGRP</code>. O número de portas físicas vem do rádio e do cabeamento de antena; o <code>dlMimoMode</code> precisa ser compatível com elas.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Tecnologia</th><th>MO (caminho)</th><th>Parâmetro</th><th>Valores</th><th>O que controla</th><th>Confiança</th></tr></thead>
+<tbody id="t-par"></tbody></table></div>
+<p class="note" style="margin-top:10px">Confiança “confirmado” quer dizer que o nome e os valores aparecem em documentação Nokia pública (guias 5G19 de otimização e material de treinamento LTE493/LTE541). Os valores numéricos e as listas mudam por release: confira na MIND/NetAct da sua versão. Não achei em fonte pública o nome do parâmetro de ativação de MU-MIMO no NR; procure “MU-MIMO” no NRCELL da MIND.</p>
+<footer>Modelos de equipamento, valores de parâmetros, limites de camadas e vazões são típicos e aproximados, para fins didáticos.</footer>
+</div></section>
+
+<script>
+{
+const SITES={'2T2R':[2,2,1,2],'2T4R':[2,4,1,2],'4T4R':[4,4,2,2],'8T8R':[8,8,2,4],'32T32R':[32,32,4,8],'64T64R':[64,64,8,8]};
+const MU={dl:{'2T2R':2,'2T4R':2,'4T4R':4,'8T8R':8,'32T32R':16,'64T64R':24},ul:{'2T2R':2,'2T4R':2,'4T4R':4,'8T8R':4,'32T32R':8,'64T64R':8}};
+const UES={'1T2R':[1,2],'2T2R':[2,2],'1T4R':[1,4],'2T4R':[2,4]};
+const SPEC={lte:{dl:4,ul:1},nr:{dl:4,ul:2}};
+const BW={lte:{fdd:[5,10,15,20],tdd:[20]},nr:{fdd:[10,15,20,40,50],tdd:[40,60,80,100]}};
+const PRB={lte:{5:25,10:50,15:75,20:100},nr:{fdd:{10:52,15:79,20:106,40:216,50:270},tdd:{40:106,60:162,80:217,100:273}}};
+const st={rat:'nr',dir:'dl',site:'64T64R',ue:'2T4R',mode:'su',bw:100,mod:{dl:8,ul:6}};
+const $=id=>document.getElementById(id);
+const seg=(id,name,opts)=>{$(id).innerHTML=opts.map(([v,l])=>`<input type="radio" name="${name}" id="${name[0]}-${v}" value="${v}"><label for="${name[0]}-${v}">${l}</label>`).join('');$(id).addEventListener('change',e=>{st[name]=e.target.value;if(name==='rat'||name==='site')fillBw();update()})};
+seg('g-rat','rat',[['lte','LTE (4G)'],['nr','NR (5G)']]);
+seg('g-dir','dir',[['dl','Downlink'],['ul','Uplink']]);
+seg('g-site','site',Object.keys(SITES).map(k=>[k,k]));
+seg('g-ue','ue',Object.keys(UES).map(k=>[k,k]));
+seg('g-mode','mode',[['su','SU-MIMO'],['mu','MU-MIMO']]);
+const dup=()=>SITES[st.site][0]>=8?'tdd':'fdd';
+function fillBw(){const l=BW[st.rat][dup()];if(!l.includes(+st.bw))st.bw=l[l.length-1];$('bw').innerHTML=l.map(b=>`<option value="${b}"${b==st.bw?' selected':''}>${b} MHz</option>`).join('')}
+$('bw').addEventListener('change',e=>{st.bw=+e.target.value;update()});
+$('mod').addEventListener('change',e=>{st.mod[st.dir]=+e.target.value;update()});
+function calc(){
+ const [sT,sR]=SITES[st.site],[uT,uR]=UES[st.ue],d=st.dir,lim=SPEC[st.rat][d];
+ const c=d==='dl'?[[sT,'TX do site'],[uR,'RX do UE'],[lim,'limite típico']]:[[uT,'TX do UE'],[sR,'RX do site'],[lim,'limite típico']];
+ let m=c[0];for(const x of c)if(x[0]<m[0])m=x;
+ const L=m[0],du=dup();
+ const prb=st.rat==='lte'?PRB.lte[st.bw]:PRB.nr[du][st.bw];
+ const sym=st.rat==='nr'&&du==='tdd'?28000:14000;
+ const oh=st.rat==='lte'?.2:(d==='dl'?.14:.08);
+ const frac=du==='fdd'?1:(d==='dl'?.74:.23);
+ const per=st.mod[d]*.9258*prb*12*sym*(1-oh)*frac/1e6;
+ const N=d==='dl'?sT:sR,tx=d==='dl'?L:uT;
+ let muL=Math.max(L,st.rat==='lte'&&st.site==='64T64R'&&d==='dl'?16:MU[d][st.site]);
+ const nUE=Math.max(1,Math.ceil(muL/L));muL=Math.min(muL,nUE*L);
+ return{L,lim:m[1],per,su:per*L,cell:per*muL*.75,muL,nUE,N,tx,gain:10*Math.log10(N/tx),du,sT,sR,uT,uR};
+}
+const fmt=v=>v>=1000?(v/1000).toFixed(2).replace('.',',')+'<small>Gbps</small>':Math.round(v)+'<small>Mbps</small>';
+function update(){
+ for(const k of['rat','dir','site','ue','mode']){const el=document.querySelector(`input[name=${k}][value="${st[k]}"]`);if(el)el.checked=true}
+ $('mod').value=st.mod[st.dir];
+ const r=calc(),dl=st.dir==='dl',mu=st.mode==='mu',RAT=st.rat==='lte'?'eNodeB':'gNodeB';
+ $('r-tp').innerHTML=fmt(mu?r.cell:r.su);$('r-tp').className='big '+st.dir;
+ $('r-tpl').textContent=mu?`vazão estimada da célula (${r.muL} camadas, ${r.nUE} UEs)`:`pico estimado por UE, ${dl?'downlink':'uplink'}`;
+ $('r-l').textContent=mu?`${r.L} por UE`:r.L;
+ $('r-lim').textContent=r.lim;
+ $('r-gl').textContent=dl?'Ganho de feixe no site':'Ganho de combinação RX';
+ $('r-g').textContent=r.gain<.05?'0 dB':'≈ '+r.gain.toFixed(1).replace('.',',')+' dB';
+ const ex=r.N-r.tx;
+ let w=dl?`No downlink o ${RAT} transmite com ${r.sT} cadeias TX e o UE ${st.ue} recebe com ${r.uR} RX: este UE recebe no máximo ${r.L} camada${r.L>1?'s':''} (limitado por ${r.lim}).`
+  :`No uplink quem transmite é o UE: com ${r.uT} TX ele envia no máximo ${r.L} camada${r.L>1?'s':''} (limitado por ${r.lim}). As ${r.sR} cadeias RX do site recebem e combinam o sinal.`;
+ if(dl&&ex>0)w+=` As ${ex} cadeias TX excedentes não viram camadas: viram ganho de feixe de cerca de ${r.gain.toFixed(0)} dB${r.sT>=8?' e espaço para MU-MIMO':''}.`;
+ if(!dl&&r.sR>r.tx)w+=` Ter mais RX que o UE tem TX não cria camadas, mas dá cerca de ${r.gain.toFixed(0)} dB de ganho de combinação e rejeição de interferência.`;
+ if(mu)w+=r.sT>=8?` Em MU-MIMO o site pareia ${r.nUE} UEs no mesmo PRB, ${r.muL} camadas na célula; considerada perda de 25% por interferência entre usuários, a célula entrega cerca de ${((r.cell)/(r.su)).toFixed(1).replace('.',',')}× o pico de um UE.`:' Com 2 a 4 cadeias, MU-MIMO dá pouco ganho: é recurso de 8T8R e de Massive MIMO.';
+ w+=` Duplex ${r.du.toUpperCase()}, ${st.bw} MHz.`;
+ $('why').textContent=w;
+ draw();
+}
+const s=$('s');
+function draw(){
+ const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const r=calc(),dl=st.dir==='dl',col=dl?'var(--dl)':'var(--ul)',mu=st.mode==='mu';
+ const [sT]=SITES[st.site],[,,gc,gr]=SITES[st.site];
+ const cell=Math.max(9,Math.min(30,(H-110)/gr,(W*.22)/gc)),pw=gc*cell,ph=gr*cell;
+ const px=Math.max(18,W*.05),py=(H-ph)/2+8;
+ let o=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="${col}"/></marker></defs>`;
+ o+=`<rect x="${px+pw/2-3}" y="${py+ph}" width="6" height="${H-py-ph}" fill="var(--mut)" opacity=".5"/>`;
+ o+=`<rect x="${px-4}" y="${py-4}" width="${pw+8}" height="${ph+8}" rx="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>`;
+ const els=st.site==='2T4R'?4:sT;let k=0;
+ for(let j=0;j<gr;j++)for(let i=0;i<gc;i++){const x=px+i*cell+2,y=py+j*cell+2,c=cell-4,on=k<els;k++;o+=`<rect x="${x}" y="${y}" width="${c}" height="${c}" fill="none" stroke="${on?'var(--ink)':'var(--line)'}" stroke-width="1"/><path d="M${x+2},${y+2}L${x+c-2},${y+c-2}M${x+c-2},${y+2}L${x+2},${y+c-2}" stroke="${on?col:'var(--line)'}" stroke-width="1.2"/>`}
+ o+=`<text x="${px-4}" y="${py-14}" font-size="14" font-weight="700" fill="var(--ink)">${st.rat==='lte'?'eNodeB':'gNodeB'} · ${sT>=32?'AirScale mMIMO':'AirScale RRH'} ${sT>=32?sT+'TRX':st.site}</text>`;
+ const n=mu?Math.min(r.nUE,4):1,slot=(H-30)/n,uh=Math.min(74,slot-30),uw=uh*.52,ux=W-Math.max(18,W*.05)-uw-(W<520?0:30);
+ const ax=px+pw+6;
+ for(let u=0;u<n;u++){
+  const cy=15+slot*u+slot/2-8,uy=cy-uh/2;
+  if(sT>=8)o+=`<path d="M${ax},${py+ph*.2}L${ux-4},${cy-uh*.35}L${ux-4},${cy+uh*.35}L${ax},${py+ph*.8}z" fill="${col}" opacity=".07"/>`;
+  const Ls=Math.min(r.L,8);
+  for(let l=0;l<Ls;l++){
+   const f=Ls===1?.5:l/(Ls-1),y1=py+ph*(.25+.5*f),y2=cy-uh*.3+uh*.6*f,mx=(ax+ux)/2;
+   const a=[ax,y1],b=[ux-6,y2];const[p,q]=dl?[a,b]:[b,a];
+   o+=`<path class="flow" d="M${p[0]},${p[1]}C${mx},${p[1]} ${mx},${q[1]} ${q[0]},${q[1]}" fill="none" stroke="${col}" stroke-width="2" opacity="${mu&&u?.75:1}" marker-end="url(#ah)"/>`;
+  }
+  o+=`<rect x="${ux}" y="${uy}" width="${uw}" height="${uh}" rx="${uw*.18}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/><rect x="${ux+uw*.14}" y="${uy+uh*.12}" width="${uw*.72}" height="${uh*.7}" rx="2" fill="var(--line)" opacity=".6"/>`;
+  const [uT,uR]=UES[st.ue],na=Math.max(uT,uR);
+  for(let a=0;a<na;a++){const cx=ux+(a%2?uw-3:3),yy=uy+(a<2?6:uh-6),t=a<uT;o+=`<circle cx="${cx}" cy="${yy}" r="3.4" fill="${t?'var(--ink)':'var(--bg)'}" stroke="var(--ink)" stroke-width="1.2"/>`}
+  o+=`<text x="${ux+uw/2}" y="${uy+uh+17}" text-anchor="middle" font-size="13" fill="var(--ink)">UE${mu?' '+(u+1):''} ${st.ue}</text>`;
+ }
+ if(mu&&r.nUE>n)o+=`<text x="${ux+uw/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="var(--mut)">+${r.nUE-n} UEs</text>`;
+ const lx=ax+(ux-ax)/2;
+ o+=`<text x="${lx}" y="${22}" text-anchor="middle" font-size="14" font-weight="700" fill="${col}">${dl?'Downlink →':'← Uplink'} · ${r.L} camada${r.L>1?'s':''}${mu?' por UE':''}</text>`;
+ if(W>=520)o+=`<text x="${px-4}" y="${H-10}" font-size="12.5" fill="var(--mut)">cada quadrado = 1 cadeia ${dl?'TX':'RX'} · no UE, ● TX ○ só RX</text>`;
+ s.innerHTML=o;
+}
+const ro=new ResizeObserver(draw);ro.observe(s);
+
+$('t-cfg').innerHTML=[
+ ['2T2R','AirScale RRH 2T2R, FDD','até 2','Cobertura básica, bandas 700/850/1800'],
+ ['2T4R','AirScale RRH FDD com 4 RX','até 2','Mesmo DL, uplink melhor (4 vias de RX)'],
+ ['4T4R','AirScale RRH 4T4R (mono ou multibanda)','até 4','Capacidade FDD 1800/2100/2600, 4 camadas para UE 4R'],
+ ['8T8R','AirScale RRH 8T8R TDD','até 4','TDD 2.6/3.5 GHz com beamforming e MU leve'],
+ ['32T32R','AirScale Massive MIMO 32TRX (ex.: Habrok 32)','até 4 (célula ~16)','NR 3.5 GHz, foco em capacidade e cobertura vertical'],
+ ['64T64R','AirScale Massive MIMO 64TRX (Habrok, família AEQ)','até 4 (célula 16–24)','NR 3.5 GHz em áreas densas, máximo MU-MIMO'],
+].map(r=>`<tr>${r.map((c,i)=>`<td${i?'':' class="n"'}>${c}</td>`).join('')}</tr>`).join('');
+
+$('t-tm').innerHTML=[
+ ['LTE TM1','DL','Porta única (porta 0)','1','CRS','dlMimoMode = SingleTX'],
+ ['LTE TM2','DL','Diversidade de transmissão (SFBC)','1','CRS','dlMimoMode = TXDiv'],
+ ['LTE TM3','DL','Multiplexação espacial em malha aberta (CDD)','até 4','CRS, RI + CQI, sem PMI','dlMimoMode = Static / Dynamic Open Loop MIMO'],
+ ['LTE TM4','DL','Multiplexação espacial em malha fechada','até 4','CRS, RI + PMI + CQI','dlMimoMode = Closed Loop Mimo (2x2; 4x2 e 4x4 em releases mais novos)'],
+ ['LTE TM5','DL','MU-MIMO baseado em codebook','1 por UE','CRS, PMI','pouco usado'],
+ ['LTE TM6','DL','Pré-codificação rank 1 em malha fechada','1','CRS, PMI','pouco usado'],
+ ['LTE TM7','DL','Beamforming de 1 camada (porta 5)','1','UE-RS; reciprocidade TDD','dlMimoMode = Single Stream BF (feature LTE493)'],
+ ['LTE TM8','DL','Beamforming dual layer (portas 7–8), SU/MU','até 2','DMRS; SRS no TDD','dlMimoMode = Dual Stream BF (feature LTE541)'],
+ ['LTE TM9','DL','Até 8 camadas (portas 7–14), base do Massive MIMO LTE','até 8','CSI-RS + DMRS','conforme release e licença'],
+ ['LTE TM10','DL','TM9 com CoMP','até 8','CSI-RS, vários processos CSI','conforme release e licença'],
+ ['LTE UL TM1 / TM2','UL','Antena única / SU-MIMO UL (Rel-10, raro em campo)','1 / até 4','SRS, TPMI','raro em campo'],
+ ['NR PDSCH','DL','Um só modo; 1 codeword até 4 camadas, 2 codewords de 5 a 8','até 8','CSI-RS (Type I / Type II) ou SRS no TDD, DMRS','NRCELL dlMimoMode'],
+ ['NR PUSCH','UL','Codebook (TPMI + TRI) ou non-codebook (SRI, reciprocidade)','até 4','SRS, DMRS','NRCELL ulMimoMode'],
+].map(r=>`<tr>${r.map((c,i)=>`<td${i?'':' class="n"'}${i===1?` class="${c==='DL'?'dl':'ul'}"`:''}>${c}</td>`).join('')}</tr>`).join('');
+
+$('t-par').innerHTML=[
+ ['LTE FDD / TDD','MRBTS/LNBTS/LNCEL_FDD e LNCEL_TDD (antes: LNCEL)','dlMimoMode','SingleTX, TXDiv, 4-way TXDiv, Static Open Loop MIMO, Dynamic Open Loop MIMO, Closed Loop Mimo, Single Stream BF, Dual Stream BF; releases mais novos: Closed Loop MIMO (4x2), (4x4), (8x2)','TM do PDSCH e quantas portas TX a célula usa no DL','Confirmado (valores 4x2/4x4/8x2: confirmar na MIND)'],
+ ['LTE TDD','LNCEL_TDD','dlBeamformingAlgorithm','Hybrid, Long term, Short term','Como os pesos de beamforming TM7/TM8 são calculados','Confirmado (LTE541); MO a confirmar'],
+ ['LTE TDD','LNCEL_TDD','dlSectorBeamformingWeightMode','8-pipe CMCC, 8-pipe NSN, 2-pipe, 4-pipe','Pesos do feixe de setor (canais comuns) conforme nº de pipes','Confirmado (LTE541); MO a confirmar'],
+ ['LTE TDD','LNCEL_TDD','bfRankThUp / bfRankThDown','1 a 2 (padrão 1,6 / 1,4)','Troca entre 1 e 2 camadas no Dual Stream BF, pelo RI filtrado','Confirmado (LTE541)'],
+ ['NR','MRBTS/NRBTS/NRCELL','dlMimoMode','30 = 2x2 Closed Loop SM; 40 = 4x4 ou 4x2 Closed Loop; 50 = 2x2 Open Loop; 60 = 4x4 ou 4x2 Open Loop','Máximo de camadas DL e malha aberta ou fechada','Confirmado (5G19; releases novos têm mais valores)'],
+ ['NR','MRBTS/NRBTS/NRCELL','ulMimoMode','ex.: Closed loop Spatial Multiplexing (2x2), padrão','Máximo de camadas UL (UE 1T fica em 1x2 na prática)','Confirmado'],
+ ['NR','MRBTS/NRBTS/NRCELL','actBeamforming','false / true','Liga o beamforming digital com feixes SSB','Confirmado'],
+ ['NR','NRCELL / beamSet','basicBeamSet','beamset_1, beamset_2, beamSet_5_3, beamset_6…','Grade de feixes SSB (cobertura horizontal e vertical)','Confirmado'],
+ ['NR','MRBTS/NRBTS/NRCELLGRP','numberOfTransmittedSsBlocks','1 a 8 (FR1)','Quantos feixes SSB são varridos','Confirmado'],
+ ['NR','MRBTS/NRBTS/NRCELLGRP','csiReportPeriodicity','slots40 … slots320','Periodicidade do CSI (RI, PMI, CQI)','Confirmado'],
+].map(r=>`<tr>${r.map((c,i)=>`<td${i===2?' class="n"':''}>${i===2?'<code>'+c+'</code>':c}</td>`).join('')}</tr>`).join('');
+
+$('t-ue').innerHTML=[
+ ['1T2R','até 2','1','Celulares LTE básicos e bandas FDD baixas'],
+ ['1T4R','até 4','1','Celulares 4G/5G com 4 antenas RX, SRS em t1r4'],
+ ['2T4R','até 4','até 2 (NR SA)','Celulares 5G n78 atuais, SRS em t2r4'],
+ ['2T2R / 4T4R','até 2 / até 4','até 2 / até 4','CPE e FWA'],
+].map(r=>`<tr>${r.map((c,i)=>`<td${i?'':' class="n"'}>${c}</td>`).join('')}</tr>`).join('');
+
+const SEQ={
+ fdd:{t:'DL por feedback (FDD)',cap:'O UE mede o CSI-RS e devolve RI, PMI e CQI. O site usa o relatório para escolher rank, precoder e MCS do PDSCH.',m:[['g','CSI-RS (portas = TX do site)','dl'],['u','CSI report: RI, PMI, CQI (PUCCH/PUSCH)','ul'],['g','PDSCH com rank = RI, precoder = PMI','dl']]},
+ tdd:{t:'DL por reciprocidade (TDD)',cap:'No TDD o canal é o mesmo nos dois sentidos. O site mede o SRS, calcula os pesos de beamforming e não depende só do PMI. Por isso UEs 1T4R revezam o SRS entre antenas.',m:[['u','SRS (alternado entre antenas: t1r4 / t2r4)','ul'],['g','Pesos de beamforming calculados no site','n'],['u','CQI / RI ainda reportados','ul'],['g','PDSCH em feixe, SU ou MU-MIMO','dl']]},
+ ul:{t:'UL MIMO',cap:'No uplink o site mede o SRS do UE e decide quantas camadas (TRI) e qual precoder (TPMI) o UE deve usar, enviando isso no grant (DCI).',m:[['u','SRS em cada porta TX do UE','ul'],['g','DCI 0_1: TRI + TPMI + MCS','dl'],['u','PUSCH com 1 ou 2 camadas','ul'],['g','Recepção com todas as RX (IRC)','n']]}
+};
+let cur='fdd';
+function seqDraw(){
+ $('seqtabs').innerHTML=Object.entries(SEQ).map(([k,v])=>`<button type="button" data-k="${k}" aria-pressed="${k===cur}">${v.t}</button>`).join('');
+ const q=SEQ[cur],gx=90,ux=430;
+ let o=`<defs>${['dl','ul'].map(k=>`<marker id="sa-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--${k})"/></marker>`).join('')}</defs>`;
+ o+=`<rect x="${gx-60}" y="8" width="120" height="34" rx="4" fill="none" stroke="currentColor"/><text x="${gx}" y="30" text-anchor="middle" fill="currentColor" font-weight="700">eNB / gNB</text>`;
+ o+=`<rect x="${ux-50}" y="8" width="100" height="34" rx="4" fill="none" stroke="currentColor"/><text x="${ux}" y="30" text-anchor="middle" fill="currentColor" font-weight="700">UE</text>`;
+ o+=`<line x1="${gx}" y1="42" x2="${gx}" y2="320" stroke="currentColor" stroke-dasharray="3 4" opacity=".5"/><line x1="${ux}" y1="42" x2="${ux}" y2="320" stroke="currentColor" stroke-dasharray="3 4" opacity=".5"/>`;
+ q.m.forEach(([f,txt,c],i)=>{const y=80+i*62,colr=c==='dl'?'var(--dl)':c==='ul'?'var(--ul)':'currentColor';
+  if(c==='n'){const x=f==='g'?gx:ux;o+=`<rect x="${x-8}" y="${y-14}" width="16" height="28" fill="${'var(--pan)'}" stroke="currentColor"/><text x="${f==='g'?x+16:x-16}" y="${y+5}" text-anchor="${f==='g'?'start':'end'}" fill="currentColor">${txt}</text>`;return}
+  const[x1,x2]=f==='g'?[gx,ux]:[ux,gx];
+  o+=`<line x1="${x1}" y1="${y}" x2="${x2+(x2>x1?-4:4)}" y2="${y}" stroke="${colr}" stroke-width="2" marker-end="url(#sa-${c})"/><text x="${(gx+ux)/2}" y="${y-8}" text-anchor="middle" fill="${colr}">${txt}</text>`});
+ $('seq').innerHTML=o;$('seqcap').textContent=q.cap;
+}
+$('seqtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=b.dataset.k;seqDraw()}});
+seqDraw();fillBw();update();
+}
+</script>
+</body>
+</html>
